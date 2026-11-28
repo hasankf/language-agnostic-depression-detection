@@ -10,11 +10,15 @@ DEST_DIR = PROJECT_DIR / "daic_raw"
 DEST_DIR.mkdir(exist_ok=True)
 
 print("=" * 60)
-print(f"Scanning for DAIC-WOZ data in: {DOWNLOADS_DIR}")
+print(f"Scanning ALL DAIC-WOZ data in: {DOWNLOADS_DIR}")
+print(f"(No date filter — picks up ALL downloads regardless of age)")
 print(f"Saving clean audio + transcripts to: {DEST_DIR}")
 print("=" * 60)
 
 found_sessions = set()
+
+# Track which sessions already exist in daic_raw so we skip re-copying
+already_extracted = {p.name for p in DEST_DIR.iterdir() if p.is_dir()}
 
 # --- 1. Scan for ALREADY EXTRACTED FOLDERS (e.g. 300_P, 301_P, etc.) ---
 # Look in ~/Downloads and any immediate subfolder (like ~/Downloads/dataset-depression)
@@ -23,6 +27,10 @@ potential_folders = list(DOWNLOADS_DIR.glob("*_P*")) + list(DOWNLOADS_DIR.glob("
 for folder in potential_folders:
     if folder.is_dir():
         session_id = folder.name
+        if session_id in already_extracted:
+            print(f"⏭️  Skipping (already in daic_raw): {session_id}")
+            found_sessions.add(session_id)
+            continue
         audio_files = list(folder.glob("*_AUDIO.wav"))
         transcript_files = list(folder.glob("*_TRANSCRIPT.csv"))
         
@@ -51,6 +59,11 @@ for zip_path in potential_zips:
             targets = [f for f in namelist if f.endswith("_AUDIO.wav") or f.endswith("_TRANSCRIPT.csv")]
             
             if targets:
+                session_id = zip_path.stem
+                if session_id in already_extracted:
+                    print(f"⏭️  Skipping (already in daic_raw): {session_id}")
+                    found_sessions.add(session_id)
+                    continue
                 target_session_dir = DEST_DIR / session_id
                 target_session_dir.mkdir(exist_ok=True)
                 
