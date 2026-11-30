@@ -11,3 +11,6 @@ data_daic/
 audio_lanzhou_2015/
 *.wav
 .DS_Store
+
+data/
+SAD_AI Registration.pdf
