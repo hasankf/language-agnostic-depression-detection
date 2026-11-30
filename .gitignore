@@ -1,3 +1,13 @@
 daic_raw/
 data/
+data_daic/Androids-Corpus/
 data_daic/
+audio_lanzhou_2015/
+*.wav
+.DS_Store
+
+Androids-Corpus/
+data_daic/
+audio_lanzhou_2015/
+*.wav
+.DS_Store

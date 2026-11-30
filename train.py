@@ -142,7 +142,7 @@ class GatedMILAttention(nn.Module):
 
     def forward(self, bag_feats):
         scores = self.attn_w(self.attn_v(bag_feats) * self.attn_u(bag_feats))
-        weights = F.softmax(scores, dim=1)
+        weights = F.softmax(scores/0.5, dim=1)
         patient_emb = torch.sum(bag_feats * weights, dim=1)
         return patient_emb, weights.squeeze(-1)
 
@@ -216,7 +216,7 @@ class LanguageAgnosticAcousticNet(nn.Module):
             nn.GELU(),
         )
         self.dropout = nn.Dropout(p=dropout_rate)
-        self.fc = CosineClassifier(in_dim=64, num_classes=num_classes, scale=8.0)
+        self.fc = CosineClassifier(in_dim=64, num_classes=num_classes, scale=10.0)
 
     def forward_features(self, spec, prosody):
         h = self.spectral_stem(spec).squeeze(2)
@@ -312,7 +312,7 @@ def train_model():
     train_bag_ds = PatientBagDataset(train_seg_ds, bag_size=25)
     val_bag_ds = PatientBagDataset(val_seg_ds, bag_size=25)
 
-    train_loader = DataLoader(train_bag_ds, batch_size=16, shuffle=True, drop_last=True, num_workers=0)
+    train_loader = DataLoader(train_bag_ds, batch_size=12, shuffle=True, drop_last=True, num_workers=0)
     val_loader = DataLoader(val_bag_ds, batch_size=1, shuffle=False, num_workers=0)
 
     model = LanguageAgnosticAcousticNet(num_classes=2, prosody_dim=30, dropout_rate=0.35).to(device)
@@ -321,7 +321,7 @@ def train_model():
     class_weights = torch.tensor([1.0, 2.25]).to(device)
     criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=0.04)
 
-    epochs = 15
+    epochs = 25
     lambda_prosody = 0.15
     lambda_gender = 0.25
     lambda_g_align = 0.20
@@ -421,7 +421,7 @@ def train_model():
 
         best_tau, val_f1 = find_best_val_threshold(val_subj_targets, val_subj_probs)
         val_auc = roc_auc_score(val_subj_targets, val_subj_probs)
-        val_combo = 0.55 * val_auc + 0.45 * val_f1 - 0.20 * epoch_val_loss
+        val_combo = 0.75 * val_auc + 0.25 * val_f1 - 0.25 * epoch_val_loss
 
         print(
             f"Epoch {epoch+1:02d}/{epochs} | Train Loss: {epoch_train_loss:.4f} | "
@@ -429,7 +429,7 @@ def train_model():
             f"Val Macro-F1: {val_f1:.4f} (tau={best_tau:.2f}) | Val AUROC: {val_auc:.4f}"
         )
 
-        if val_combo >= best_val_score and epoch >= 2:
+        if val_combo >= best_val_score and epoch >= 6:
             best_val_score = val_combo
             torch.save(
                 {
